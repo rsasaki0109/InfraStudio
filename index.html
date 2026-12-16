@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InfraStudio — ブラウザで遊べるインフラ実験室</title>
+  <meta name="description" content="ネットワーク構築・サイバー攻防・負荷試験・障害復旧・分散システムをブラウザ上で自由に実験できるシミュレータ" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="top">
+    <div class="brand">🧪 Infra<span>Studio</span></div>
+    <select id="labSelect" title="実験ラボを選択"></select>
+    <div class="group">
+      <button id="btnPlay" title="再生 / 一時停止 (Space)">⏸</button>
+      <button id="btnStep" title="0.1秒進める">⏭</button>
+      <select id="speed" title="シミュレーション速度">
+        <option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option>
+      </select>
+      <span id="clock">00:00.0</span>
+      <button id="btnReset" title="時間を0に戻して最初から実行 (構成はそのまま)">⟲ リセット</button>
+    </div>
+    <div id="kpis"></div>
+    <div class="spacer"></div>
+    <button id="btnShare" title="現在の構成をURLで共有">🔗 共有</button>
+    <button id="btnExport" title="JSONで保存">💾 保存</button>
+    <button id="btnImport" title="JSONを読み込み">📂 読込</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+    <button id="btnHelp" title="使い方">？</button>
+  </header>
+
+  <main id="main">
+    <aside id="palette"></aside>
+    <section id="stage">
+      <canvas id="cv"></canvas>
+      <div id="tools">
+        <button data-tool="select" class="on" title="選択・移動 (V)">🖱 選択</button>
+        <button data-tool="link" title="ノード間をドラッグして接続 (L) / Shift+ドラッグでも可">🔗 接続</button>
+        <button id="btnFit" title="全体を表示 (F)">⤢ 全体</button>
+      </div>
+      <div id="legend"></div>
+      <div id="lag" hidden>⚠ 計算が追いついていません。速度を下げるか負荷を減らしてください</div>
+      <div id="toast"></div>
+    </section>
+    <aside id="inspector"></aside>
+  </main>
+
+  <section id="bottom">
+    <nav id="tabs">
+      <button data-tab="mission" class="on">🎯 ミッション</button>
+      <button data-tab="metrics">📈 メトリクス</button>
+      <button data-tab="log">📜 イベントログ <span id="logBadge"></span></button>
+      <button data-tab="console">⌨ コンソール</button>
+    </nav>
+    <div id="panes">
+      <div class="pane on" id="pane-mission"></div>
+      <div class="pane" id="pane-metrics">
+        <div class="charts">
+          <div class="chart"><canvas id="chThroughput"></canvas></div>
+          <div class="chart"><canvas id="chLatency"></canvas></div>
+          <div class="chart"><canvas id="chSecurity"></canvas></div>
+        </div>
+        <div id="metricSide"></div>
+      </div>
+      <div class="pane" id="pane-log"><div id="logList"></div></div>
+      <div class="pane" id="pane-console">
+        <div id="conOut"></div>
+        <div class="conLine"><span>$</span><input id="conIn" autocomplete="off" spellcheck="false" placeholder="help と入力するとコマンド一覧" /></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="helpModal" class="modal" hidden>
+    <div class="modalBox">
+      <button class="close" id="helpClose">✕</button>
+      <h2>🧪 InfraStudio の使い方</h2>
+      <p>ネットワーク・サーバ・攻撃者などの部品を組み合わせ、パケット単位でシミュレーションするインフラ実験室です。すべてブラウザ内で動作します。</p>
+      <h3>基本操作</h3>
+      <ul>
+        <li><b>部品の追加</b>: 左のパレットからキャンバスへドラッグ (クリックでも中央に追加)</li>
+        <li><b>接続</b>: <kbd>Shift</kbd> + ノードからノードへドラッグ、または「🔗 接続」ツール</li>
+        <li><b>経路への挿入</b>: 部品をリンクの上にドロップすると、リンクの途中に割り込ませます (FW / IDS の設置に便利)</li>
+        <li><b>選択・設定</b>: ノードやリンクをクリック → 右パネルで設定・障害注入</li>
+        <li><b>削除</b>: 選択して <kbd>Delete</kbd></li>
+        <li><b>視点</b>: 空白をドラッグで移動、ホイールでズーム、<kbd>F</kbd> で全体表示</li>
+        <li><b>再生/停止</b>: <kbd>Space</kbd></li>
+      </ul>
+      <h3>パケットの色</h3>
+      <div id="helpLegend"></div>
+      <h3>ノードの表示</h3>
+      <ul>
+        <li>ノードを囲むリング = 使用率 (緑→黄→赤)。赤いノードがボトルネックです。</li>
+        <li>右上のバッジ: <code>Q12</code> 待ち行列 / <code>★L t3</code> Raft リーダー (term 3) / <code>⛔120/s</code> 遮断数 など</li>
+        <li>☠ = 侵害されたノード</li>
+      </ul>
+      <h3>シミュレーションモデル</h3>
+      <p>離散事象シミュレーションで、リンクの遅延・帯域・キュー、サーバのワーカーと待ち行列、上流呼び出しによる同期待ち、ルーティング再収束などを再現しています。
+      数値は教育用の簡略モデルです。</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
