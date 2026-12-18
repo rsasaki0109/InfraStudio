@@ -162,3 +162,19 @@ details summary { cursor: pointer; color: var(--acc); margin-top: 6px; }
   #pane-metrics.on { grid-template-columns: 1fr; }
   .mission { grid-template-columns: 1fr; }
 }
+
+/* tutorial */
+#tut { position: fixed; z-index: 20; width: 380px; max-width: calc(100vw - 16px); background: #172234; border: 1px solid var(--acc); border-radius: 10px; box-shadow: 0 10px 30px #000a; padding: 10px 14px; transition: left .25s, top .25s; }
+#tut[hidden] { display: none; }
+.tut-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tut-step { font-size: 11px; color: var(--fg3); font-family: var(--mono); }
+.tut-skip { margin-left: auto; font-size: 11px; padding: 1px 8px; background: transparent; color: var(--fg3); }
+.tut-body { color: var(--fg2); margin: 8px 0; line-height: 1.65; }
+.tut-body b { color: var(--fg); }
+.tut-body ul { padding-left: 18px; margin: 4px 0; }
+.tut-dim { color: var(--fg3); font-size: 12px; }
+.tut-foot { display: flex; justify-content: space-between; align-items: center; }
+.tut-primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+.tut-wait { color: var(--warn); font-size: 12px; }
+.tut-ring { position: fixed; z-index: 19; pointer-events: none; border: 3px solid #ffd166; box-shadow: 0 0 0 4px #ffd16633, 0 0 18px #ffd166aa; animation: tutpulse 1.2s ease-in-out infinite; }
+@keyframes tutpulse { 50% { box-shadow: 0 0 0 8px #ffd16622, 0 0 28px #ffd166; } }

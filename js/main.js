@@ -7,6 +7,7 @@ import { Inspector } from './inspector.js';
 import { Console } from './console.js';
 import { drawChart } from './charts.js';
 import { encodeShare, decodeShare, autosave, loadAutosave, downloadJSON } from './storage.js';
+import { Tutorial } from './tutorial.js';
 import { esc, fmtPct, fmtMs, fmtTime, fmtNum } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -64,6 +65,9 @@ const view = new View($('#cv'), app);
 const inspector = new Inspector($('#inspector'), app);
 const con = new Console(app, $('#conOut'), $('#conIn'));
 app.view = view;
+app.startLabById = (id) => startLab(LABS.find((l) => l.id === id));
+app.setTab = (t) => setTab(t);
+const tutorial = new Tutorial(app);
 
 // ================================================================ ラボ
 function startLab(lab, topo) {
@@ -214,6 +218,8 @@ function bindTopbar() {
     catch { prompt('この URL を共有してください', url); }
   };
   $('#btnHelp').onclick = () => { $('#helpModal').hidden = false; };
+  $('#btnTutorial').onclick = () => tutorial.start();
+  $('#btnHelpTutorial').onclick = () => { $('#helpModal').hidden = true; tutorial.start(); };
   $('#helpClose').onclick = () => { $('#helpModal').hidden = true; };
   $('#helpModal').onclick = (e) => { if (e.target.id === 'helpModal') $('#helpModal').hidden = true; };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
@@ -356,7 +362,8 @@ async function boot() {
       try { startLab(labById(saved.lab), saved.topo); started = true; app.toast('前回の構成を復元しました'); } catch (e) { console.warn(e); }
     }
   }
-  if (!started) { startLab(labById('sandbox')); $('#helpModal').hidden = false; }
+  if (!started) startLab(labById('sandbox'));
+  if (!hash && Tutorial.shouldAutoStart()) tutorial.start();
   requestAnimationFrame(frame);
 }
 boot();
